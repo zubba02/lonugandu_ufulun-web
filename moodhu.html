@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#092c3c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<title>moodhu. Sea-level rise scenarios for the Maldives</title>
+<meta name="description" content="Compare IPCC AR6 sea-level rise scenarios for the Maldives, see when thresholds are crossed, how often today's extreme water levels will return, and what it means for island flooding.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230c3b49'/%3E%3Cpath d='M6 20c3-3 5-3 8 0s5 3 8 0 4-2 5-1M16 6v9M12 11l4 4 4-4' fill='none' stroke='%23a3ebe1' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+/* ==========================================================================
+   Atoll geophysical suite: shared look (raalhu. / vai. / gondu. family)
+   Research Development Office, The Maldives National University
+   ========================================================================== */
+:root{
+ --paper:#eef4f4;--panel:#ffffff;--raise:#f2f7f7;
+ --ink:#102e3b;--ink2:#55717e;--ink3:#8099a2;
+ --line:#d6e3e5;--line2:#e7eff0;
+ --accent:#e0a66b;--accent-soft:#fff0df;
+ --sea:#087e83;--sea-soft:#e2f4f2;
+ --warn:#99591e;--warn-soft:#fff2df;--bad:#c4423a;
+ --mapbg:#badadd;--shadow:0 10px 36px rgba(9,48,57,.11),0 1px 2px rgba(7,49,57,.06);
+ --font:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+ --headfont:'Manrope','DM Sans',system-ui,sans-serif;
+ color-scheme:light;
+}
+:root[data-theme="dark"]{
+ --paper:#091d27;--panel:#102c38;--raise:#183844;--ink:#f2f9f9;--ink2:#b6ccd2;--ink3:#93b0b8;
+ --line:#315260;--line2:#244553;--accent:#f4b980;--accent-soft:#493524;--sea:#6ed9d0;--sea-soft:#193f44;
+ --warn:#ffce8e;--warn-soft:#3d3429;--mapbg:#123841;--shadow:0 12px 35px rgba(0,0,0,.3);color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font:400 14px/1.45 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow:hidden;letter-spacing:-.006em}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:var(--sea)}
+::selection{background:#99e6dd;color:#0b3d46}
+:focus-visible{outline:2px solid #efae6e;outline-offset:3px;border-radius:4px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app{height:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+
+/* --- masthead ----------------------------------------------------------- */
+.bar{position:relative;z-index:1000;display:flex;align-items:center;min-height:87px;padding:15px clamp(17px,2vw,34px);gap:clamp(12px,1.8vw,30px);background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 5px 22px rgba(10,49,60,.035);min-width:0}
+.bar:before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#073c4d 0%,#0aa39f 54%,#eac28e 100%)}
+.brand{display:flex;gap:12px;color:var(--ink);align-items:center;text-decoration:none;flex:none}
+.brand svg{box-sizing:content-box;padding:11px;width:32px;height:32px;background:#0c3b49;border-radius:18px;color:#a3ebe1;stroke-width:2.35;box-shadow:0 5px 12px rgba(4,58,65,.17);fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.brand-lockup{display:flex;flex-direction:column;gap:3px;white-space:nowrap}
+.brand-name{font:800 27px/1 var(--headfont);letter-spacing:-.075em;text-transform:lowercase}
+.brand-stop{color:#14aaa4}
+.brand-kicker{font-size:9px;font-weight:800;letter-spacing:.16em;color:var(--ink3);text-transform:uppercase}
+.brand-sub{display:flex;flex-direction:column;gap:2px;padding-left:16px;border-left:1px solid var(--line);font-size:12.5px;color:var(--ink2);line-height:1.3;max-width:290px}
+.brand-sub b{font-weight:700;color:var(--ink)}
+.brand-sub small{font-size:10.5px;color:var(--ink3)}
+.bar-pick{display:flex;align-items:center;gap:10px;min-width:0;flex:1;flex-wrap:wrap}
+.bar-end{display:flex;align-items:center;gap:9px;flex:none}
+.sel select,.inp{height:41px;max-width:100%;padding:8px 29px 8px 13px;appearance:none;background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%237e95a3' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center/12px;color:var(--ink);border:1px solid var(--line);border-radius:11px;font-weight:750;letter-spacing:-.02em}
+.inp{background-image:none;padding:8px 12px;font-weight:600}
+.sel select:hover,.inp:hover{border-color:var(--sea)}
+.sel select option{background:var(--panel);color:var(--ink)}
+.ib{width:39px;height:39px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;color:var(--ink2);flex:none}
+.ib svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover{color:var(--sea);background:var(--sea-soft)}
+.seg{display:flex;gap:2px;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--raise)}
+.seg button{padding:7px 12px;border-radius:7px;color:var(--ink2);font-size:12px;font-weight:700;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:#0a4a56;color:#fff;box-shadow:0 2px 6px rgba(9,59,69,.14)}
+.tag{border-radius:9px;padding:8px 10px;color:var(--warn);background:var(--warn-soft);border:1px solid rgba(194,141,81,.2);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:800}
+.link{font-size:12px;color:var(--ink2);text-decoration:none;font-weight:650}
+.link:hover{color:var(--sea)}
+.go{height:41px;padding:0 18px;border-radius:11px;background:#0a5560;color:#fff;font-weight:800;letter-spacing:-.01em;box-shadow:0 5px 11px rgba(8,86,95,.22);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.go:hover{background:#067b7c}.go:disabled{opacity:.55;cursor:progress}
+.go svg{width:14px;height:14px;fill:currentColor}
+.status{font-size:11.5px;color:var(--ink2);line-height:1.36;max-width:360px;min-width:0}
+.status.busy{color:var(--sea)}.status.err{color:var(--bad);font-weight:650}
+.status.busy:before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* --- stage -------------------------------------------------------------- */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,31vw,470px);gap:12px;padding:12px 14px 12px;background:var(--paper);min-height:0;position:relative;overflow:hidden}
+.stage.wide{grid-template-columns:minmax(0,1fr) clamp(420px,40vw,620px)}
+.mapwrap{position:relative;background:var(--mapbg);border-radius:18px;box-shadow:0 4px 24px rgba(14,51,60,.10);border:1px solid rgba(17,75,87,.13);isolation:isolate;overflow:hidden;min-height:0}
+.mapwrap>#map{position:absolute;inset:0;z-index:0;background:var(--mapbg)}
+.map-index{position:absolute;top:16px;left:58px;z-index:500;display:flex;gap:7px;align-items:center;font-size:9px;letter-spacing:.13em;font-weight:800;border-radius:99px;color:#effffc;background:rgba(5,44,58,.83);backdrop-filter:blur(12px);padding:9px 14px;pointer-events:none;box-shadow:0 3px 15px rgba(10,53,63,.12);text-transform:uppercase;max-width:calc(100% - 130px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-ping{height:7px;width:7px;background:#51d9c4;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 4px rgba(81,217,196,.13)}
+.map-index .sl{color:#7ab0b7}
+.map-helper{position:absolute;right:16px;bottom:24px;z-index:500;display:flex;align-items:center;gap:11px;padding:11px 15px;max-width:290px;border-radius:12px;background:rgba(5,44,58,.83);color:#fff;backdrop-filter:blur(13px);pointer-events:none}
+.map-helper .mh-i{display:grid;place-items:center;width:29px;height:29px;font-size:20px;font-weight:300;border:1px solid rgba(155,235,225,.45);color:#b6f3e9;border-radius:50%;flex:none}
+.map-helper strong,.map-helper small{display:block}.map-helper strong{font-size:12px}.map-helper small{font-size:10px;color:#aad6d9;line-height:1.4;margin-top:1px}
+.legend{position:absolute;left:16px;bottom:24px;z-index:500;padding:12px 15px 10px;background:rgba(250,255,254,.97);border:1px solid rgba(24,79,88,.12);border-radius:13px;width:min(310px,calc(100% - 32px));box-shadow:0 8px 24px rgba(4,35,47,.16);color:#174653;font-size:11px}
+.legend h3{font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;gap:8px}.legend h3 span{font-size:11px;color:#67828b;font-weight:600}
+.legend .rampbar{height:10px;border-radius:9px;margin-top:9px}
+.legend .lticks{display:flex;justify-content:space-between;font-size:10.5px;margin-top:4px;color:#66818a}
+.legend .sw{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}.legend .sw span{display:inline-flex;align-items:center;gap:6px}
+.legend .sw i{width:12px;height:12px;border-radius:3px;display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.legend p{font-size:10.5px;color:#6d858e;margin-top:6px}
+.leaflet-container{font:inherit;background:var(--mapbg)}
+.leaflet-control-zoom,.leaflet-bar{border:1px solid rgba(24,79,88,.14)!important;border-radius:12px!important;overflow:hidden;box-shadow:0 8px 25px rgba(4,35,47,.16)!important}
+.leaflet-bar a{width:36px!important;height:36px!important;line-height:36px!important;color:#3c6672!important;background:rgba(250,255,254,.96)!important}
+.leaflet-bar a:hover{background:#e5f5f2!important;color:#0b6266!important}
+.leaflet-control-layers{border-radius:12px!important;border:1px solid rgba(24,79,88,.14)!important;box-shadow:0 8px 25px rgba(4,35,47,.16)!important;background:rgba(250,255,254,.97)!important;color:#174653;font-size:12px}
+.leaflet-control-layers-expanded{padding:9px 12px 9px 9px!important}
+.leaflet-popup-content-wrapper{border-radius:12px;background:#082f40;color:#fff;box-shadow:0 8px 24px rgba(3,32,42,.25)}
+.leaflet-popup-tip{background:#082f40}.leaflet-popup-content{margin:11px 14px;font-size:12px;line-height:1.45}
+.leaflet-popup-content b{color:#9cefe3}.leaflet-container a.leaflet-popup-close-button{color:#9cc}
+.leaflet-tooltip{background:#082f40;color:#fff;border:0;border-radius:8px;box-shadow:0 6px 18px rgba(3,32,42,.25);font-size:11.5px;padding:5px 9px}
+.leaflet-tooltip-top:before{border-top-color:#082f40}
+.leaflet-control-attribution{font-size:9.5px!important;background:rgba(255,255,255,.7)!important;border-radius:6px 0 0 0}
+.atoll-label{background:none;border:0;box-shadow:none;color:#fff;font-weight:800;font-size:10.5px;letter-spacing:.04em;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5);padding:0}
+.atoll-label:before{display:none}
+
+/* --- dark reading panel -------------------------------------------------- */
+.panel{--ink:#f0fbfb;--ink2:#a9c9cf;--ink3:#83abb5;--line:rgba(192,230,231,.17);--line2:rgba(192,230,231,.10);--raise:#103b4c;--panel:#082d3d;--sea:#64ded2;--sea-soft:rgba(100,222,210,.10);--accent:#f4b980;--warn:#ffcf91;--warn-soft:rgba(255,190,110,.10);--bad:#ff8f84;
+ background:linear-gradient(160deg,#0c3545,#082b3b 65%,#092f41);color:var(--ink);border:1px solid rgba(134,203,209,.15);border-radius:18px;overflow:hidden;box-shadow:0 6px 25px rgba(9,47,58,.12);position:relative;display:flex;flex-direction:column;min-height:0}
+.panel::before{content:'';position:absolute;pointer-events:none;top:0;left:0;right:0;height:115px;background:radial-gradient(ellipse at 100% 0%,rgba(73,181,176,.20),transparent 60%)}
+.panel-label{z-index:1;position:relative;display:flex;align-items:center;gap:9px;padding:18px 20px 10px;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#85d4cd;text-transform:uppercase}
+.panel-label .cnt{margin-left:auto;color:#779ca6;font-size:10px;letter-spacing:.08em}
+.tabs{z-index:1;position:relative;display:flex;border-bottom:1px solid rgba(218,248,250,.13);padding:0 10px;gap:2px;overflow-x:auto;scrollbar-width:none;flex:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;padding:11px 8px 12px;font-size:12px;font-weight:700;color:#91b6c0;border-bottom:2px solid transparent;line-height:1.2;transition:.2s ease;white-space:nowrap}
+.tabs button:hover{color:#e1fbf8}
+.tabs button[aria-selected="true"]{color:#e9fffb;border-color:#64ddd0}
+.pane{z-index:1;position:relative;padding:22px 21px 30px;overflow:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#477b84 transparent}
+.pane[hidden]{display:none}
+.pt-head .k{display:block;font-size:9px;color:#68cfc7;letter-spacing:.16em;font-weight:800;margin-bottom:9px;text-transform:uppercase}
+.pt-head h2{font:800 clamp(20px,1.6vw,24px)/1.13 var(--headfont);letter-spacing:-.045em;color:#f4f9f7}
+.pt-head p{color:#98bac5;font-size:11.5px;margin-top:7px;line-height:1.5}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:150px;display:grid;align-items:center;gap:6px;grid-template-columns:minmax(0,1fr) auto;padding:20px 18px 18px;margin:18px 0 14px;border-radius:16px;border:1px solid rgba(125,234,216,.25);background:linear-gradient(135deg,#116476 0%,#0a5365 62%,#0b465b 100%);box-shadow:0 12px 24px rgba(1,22,32,.25)}
+.hero::after{content:'';position:absolute;z-index:-1;right:-52px;top:-75px;width:250px;height:250px;border:1px solid rgba(220,255,247,.13);border-radius:50%;box-shadow:0 0 0 26px rgba(220,255,247,.035),0 0 0 60px rgba(220,255,247,.025),0 0 0 98px rgba(220,255,247,.018)}
+.hero .big{font:800 clamp(44px,4.2vw,64px)/1.03 var(--headfont);letter-spacing:-.07em;color:#fff;white-space:nowrap}
+.hero .big small{font:700 19px var(--headfont);margin-left:6px;color:#b9f3e8;letter-spacing:-.03em}
+.hero .cap{font-size:10.5px;color:#d0e7eb;margin-top:8px;max-width:260px;line-height:1.45}
+.hero .side{text-align:right;font-size:11px;color:#cdeeea;line-height:1.5}
+.hero .side b{display:block;font:800 22px/1.1 var(--headfont);color:#fff;letter-spacing:-.04em}
+.hero.warm{background:linear-gradient(135deg,#7a4a26 0%,#6a3c20 62%,#5b321c 100%);border-color:rgba(255,206,150,.3)}
+.hero.bad{background:linear-gradient(135deg,#7b2b2f 0%,#64232a 62%,#521d25 100%);border-color:rgba(255,160,150,.3)}
+.facts{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:11px}
+.facts.three{grid-template-columns:1fr 1fr 1fr}
+.facts>div{display:flex;flex-direction:column;align-items:flex-start;gap:8px;justify-content:space-between;min-width:0;min-height:80px;padding:13px 13px;border:1px solid rgba(193,236,233,.10);border-radius:13px;background:rgba(213,243,239,.045)}
+.facts dt{font-size:10.5px;font-weight:650;color:#9cbcc6;line-height:1.3}
+.facts dd{font:800 21px/1 var(--headfont);letter-spacing:-.04em;color:#f4fbf9;margin:0}
+.facts dd small{font:600 11px var(--font);color:#a4cbd0;margin-left:4px;letter-spacing:0}
+.facts dd.up{color:#ffb38a}.facts dd.down{color:#8fe6da}
+.sub{display:flex;gap:7px;flex-wrap:wrap;align-items:baseline;font-size:13px;font-weight:700;margin:24px 0 11px;color:#e9f6f7}
+.sub span{font-size:10.5px;color:#95b7c3;font-weight:500}
+.chart{position:relative;padding:12px 10px 8px;border-radius:12px;background:rgba(5,35,49,.37);border:1px solid rgba(193,236,233,.10);height:250px}
+.chart.tall{height:320px}.chart.short{height:190px}
+.chart canvas{width:100%!important;height:100%!important}
+.chart .dl{position:absolute;top:6px;right:6px;z-index:2;width:26px;height:26px;border-radius:7px;color:#9fd2d3;display:grid;place-items:center;opacity:.55}
+.chart .dl:hover{opacity:1;background:rgba(103,224,208,.15)}
+.chart .dl svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;margin:10px 2px 0;color:#acc8d0}
+.key span{display:inline-flex;align-items:center;gap:6px}.key i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.note{font-size:11px;line-height:1.6;color:#8fafb8;margin-top:14px}
+.note b{color:#cfe9ec}
+.callout{font-size:11.5px;line-height:1.55;padding:11px 13px;border-radius:11px;background:var(--warn-soft);border:1px solid rgba(255,206,145,.22);color:#ffe2bb;margin-top:12px}
+.callout.ok{background:rgba(100,222,210,.08);border-color:rgba(100,222,210,.25);color:#c9f6ef}
+.callout.bad{background:rgba(255,120,110,.09);border-color:rgba(255,140,130,.28);color:#ffd0ca}
+.empty{color:#bfdbe0;font-size:12.5px;line-height:1.6;padding:26px 6px;text-align:center}
+.empty b{display:block;font:800 18px var(--headfont);color:#effcfb;margin-bottom:6px;letter-spacing:-.03em}
+.acts{display:flex;flex-wrap:wrap;margin-top:16px;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border-radius:10px;background:rgba(103,224,208,.09);border:1px solid rgba(103,224,208,.15);color:#b6f5ea;font-size:11.5px;font-weight:700}
+.btn:hover{background:rgba(103,224,208,.16);border-color:rgba(103,224,208,.35)}
+.btn.primary{background:#64ded2;color:#06303c;border-color:#64ded2}
+.btn.primary:hover{background:#86ebe0}
+.btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tbl{width:100%;border-collapse:collapse;color:#d3ebef;font-size:11.5px}
+.tbl th{font-size:9px;color:#88aab5;text-transform:uppercase;letter-spacing:.09em;text-align:left;padding:7px 4px;border-bottom:1px solid rgba(183,228,227,.16);font-weight:800;position:sticky;top:0;background:#0a3242;cursor:default}
+.tbl th.s{cursor:pointer}.tbl th.s:hover{color:#dff}
+.tbl td{border-bottom:1px solid rgba(183,228,227,.1);padding:8px 4px;vertical-align:top}
+.tbl td.n,.tbl th.n{text-align:right}
+.tbl tr.c{cursor:pointer}.tbl tr.c:hover td{background:rgba(95,220,210,.08)}
+.tbl tr.on td{background:rgba(95,220,210,.12)}
+.tblwrap{max-height:340px;overflow:auto;border-radius:10px;border:1px solid rgba(193,236,233,.10)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.03em}
+.pill.g{background:rgba(100,222,210,.15);color:#8ff0e2}.pill.r{background:rgba(255,120,110,.16);color:#ffaca3}.pill.y{background:rgba(255,200,120,.15);color:#ffd49a}.pill.b{background:rgba(160,190,255,.15);color:#bcd0ff}
+
+/* form controls inside the dark panel */
+.form{display:grid;gap:15px}
+.fld{display:grid;gap:6px;min-width:0}
+.fld>label,.fld>.lab{font-size:9.5px;font-weight:800;letter-spacing:.13em;color:#85d4cd;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px}
+.fld>label output,.fld>.lab output{color:#f2d1a8;letter-spacing:.02em;font-size:11px;text-transform:none}
+.fld .hint,.form>.hint{font-size:10.5px;color:#88a9b3;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.panel select,.panel input[type=number],.panel input[type=text],.panel input[type=date],.panel textarea{width:100%;min-width:0;height:38px;padding:7px 11px;border-radius:10px;border:1px solid rgba(193,236,233,.18);background:#0a3a4b;color:#effbfb;font-weight:600;font-size:12.5px}
+.panel textarea{height:80px;font-family:ui-monospace,Consolas,monospace;font-size:11px;font-weight:400}
+.panel select{appearance:none;background:#0a3a4b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%2385d4cd' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center/12px;padding-right:28px}
+.panel select:focus,.panel input:focus{outline:0;border-color:#64ded2;box-shadow:0 0 0 3px rgba(100,222,210,.15)}
+.panel input[type=range]{width:100%;accent-color:#64ded2}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;border:1px solid rgba(193,236,233,.18);font-size:11.5px;font-weight:650;color:#c2dfe3;cursor:pointer;user-select:none}
+.chips input{accent-color:#64ded2;margin:0}
+.chips label:has(input:checked){background:rgba(100,222,210,.13);border-color:rgba(100,222,210,.45);color:#effcfa}
+.chips i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pseg{display:flex;gap:2px;padding:3px;border-radius:10px;border:1px solid rgba(193,236,233,.16);background:rgba(4,30,42,.45)}
+.pseg button{flex:1;padding:7px 8px;border-radius:7px;font-size:11.5px;font-weight:700;color:#9cc2ca;white-space:nowrap}
+.pseg button[aria-pressed="true"]{background:#64ded2;color:#06303c}
+.prog{height:5px;border-radius:9px;background:rgba(193,236,233,.12);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fc1b7,#f2c38f);transition:width .25s}
+.log{font:11px/1.55 ui-monospace,Consolas,monospace;color:#9cc3ca;max-height:150px;overflow:auto;padding:9px 11px;margin-top:10px;border-radius:10px;background:rgba(3,25,35,.5);border:1px solid rgba(193,236,233,.08);white-space:pre-wrap}
+.log .e{color:#ff9d93}.log .ok{color:#8ff0e2}
+.stripes{display:flex;height:64px;border-radius:10px;overflow:hidden;border:1px solid rgba(193,236,233,.12)}
+.stripes i{flex:1;min-width:0}
+.heat{display:grid;gap:1px;font-size:9px;color:#9cc2ca}
+.heat b{font-weight:700}
+.heat span{display:block;height:15px;border-radius:2px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;background:rgba(4,25,34,.55);backdrop-filter:blur(4px);padding:16px}
+.modal[hidden]{display:none}
+.modal .box{background:var(--panel);color:var(--ink);max-width:720px;width:100%;max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:28px 30px;box-shadow:0 25px 75px rgba(3,36,47,.28)}
+.modal h2{font:800 26px/1.15 var(--headfont);letter-spacing:-.055em;margin-bottom:10px}
+.modal h3{font:800 15px var(--headfont);letter-spacing:-.03em;margin:18px 0 6px}
+.modal p,.modal li{font-size:13px;color:var(--ink2);line-height:1.6}
+.modal ul{padding-left:18px;margin-top:4px}
+.modal .callout{color:var(--warn);background:var(--warn-soft);border:1px solid var(--line);border-left:4px solid #dc9f63}
+.modal .x{float:right}
+.modal .credit{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:4000;background:#082f40;color:#fff;padding:10px 16px;border-radius:11px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw}
+.toast[hidden]{display:none}.toast.err{background:#7b2b2f}
+
+/* --- responsive --------------------------------------------------------- */
+@media(max-width:1380px){.brand-sub{display:none}.status{max-width:240px}}
+@media(max-width:1110px){
+ .bar{gap:10px}.brand svg{padding:8px;width:29px;height:29px;border-radius:14px}.brand-name{font-size:23px}
+ .stage,.stage.wide{grid-template-columns:minmax(0,1fr) 380px;gap:9px;padding:9px}
+}
+@media(max-width:860px){
+ body{overflow:auto}
+ .app{height:auto;min-height:100dvh;grid-template-rows:auto auto}
+ .bar{padding:10px 12px 11px;gap:8px;min-height:0;flex-wrap:wrap}
+ .brand svg{width:26px;height:26px;padding:7px;border-radius:12px}.brand-name{font-size:22px}.brand-kicker{font-size:7.5px;letter-spacing:.1em}
+ .bar-pick{order:3;flex:1 1 100%;gap:7px}
+ .bar-end{margin-left:auto;gap:6px}.bar-end .ib{width:34px;height:34px}.tag{display:none}
+ .sel select,.inp,.go{height:36px;font-size:12px}
+ .status{max-width:100%;flex:1 1 100%}
+ .stage,.stage.wide{display:flex;flex-direction:column;padding:7px;gap:8px;overflow:visible}
+ .mapwrap{height:58vh;min-height:330px;border-radius:14px;flex:none}
+ .panel{min-height:70vh;border-radius:15px}
+ .pane{overflow:visible}
+ .map-helper{display:none}
+ .legend{bottom:16px;left:9px;max-width:250px;padding:9px 11px 7px}
+ .legend p{display:none}
+ .map-index{left:52px;top:11px;font-size:8px;padding:7px 10px}
+ .facts.three{grid-template-columns:1fr 1fr}
+}
+@media(max-width:450px){
+ .brand-kicker{display:none}.link{display:none}
+ .hero .big{font-size:42px}.row3{grid-template-columns:1fr 1fr}
+}
+@media print{.bar-end,.go,.tabs,.acts,.chart .dl{display:none!important}body{overflow:visible}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="brand" href="#" aria-label="moodhu, sea-level rise">
+      <svg viewBox="0 0 32 32"><path d="M3 22c3.5-3.5 6-3.5 9.5 0s6 3.5 9.5 0 5.5-3 7-1.5"/><path d="M3 28c3.5-3.5 6-3.5 9.5 0s6 3.5 9.5 0 5.5-3 7-1.5" opacity=".5"/><path d="M16 3v12M11.5 10.5 16 15l4.5-4.5"/></svg>
+      <span class="brand-lockup"><span class="brand-name">moodhu<span class="brand-stop">.</span></span><span class="brand-kicker">Sea-level rise / Maldives</span></span>
+    </a>
+    <div class="brand-sub"><b>Sea-level rise scenarios for the atolls.</b><small>Research Development Office, The Maldives National University<br>shuaib.rasheed@mnu.edu.mv</small></div>
+    <div class="bar-pick">
+      <label class="sel"><span class="vh">Atoll</span><select id="atollSel"></select></label>
+      <label class="sel"><span class="vh">Scenario</span><select id="scSel"></select></label>
+      <div class="seg" id="unitSeg" role="group" aria-label="Units"><button data-v="cm" aria-pressed="true">cm</button><button data-v="m" aria-pressed="false">m</button><button data-v="ft" aria-pressed="false">ft</button></div>
+      <p class="status" id="status">IPCC AR6 projections, relative to 1995–2014.</p>
+    </div>
+    <div class="bar-end">
+      <button class="ib" id="themeBtn" aria-label="Switch between light and dark"><svg viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 6.5 6.5A5 5 0 0 1 8 1.5Z"/></svg></button>
+      <span class="tag">IPCC AR6</span>
+      <button class="link" id="aboutBtn">About</button>
+    </div>
+  </header>
+
+  <main class="stage wide">
+    <section class="mapwrap">
+      <div id="map"></div>
+      <div class="map-index"><span class="status-ping"></span> Sea-level rise <span class="sl">/</span> <span id="ptName">Malé</span> <span class="sl">/</span> <span id="ptYear">2100</span></div>
+      <div class="legend" id="legend"></div>
+      <div class="map-helper"><span class="mh-i">+</span><span><strong>Click an atoll</strong><small>Tide-gauge records exist for Hanimaadhoo, Malé and Gan</small></span></div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-label"><span class="status-ping"></span> Projections<span class="cnt" id="cnt">5 SSPs + high-end</span></div>
+      <nav class="tabs" id="tabs">
+        <button data-tab="overview" aria-selected="true">Overview</button>
+        <button data-tab="scen">Scenarios</button>
+        <button data-tab="drivers">Drivers</button>
+        <button data-tab="flood">Flooding</button>
+        <button data-tab="freq">Extremes</button>
+        <button data-tab="plan">Planning</button>
+        <button data-tab="gauge">Tide gauge</button>
+        <button data-tab="settings">Settings</button>
+      </nav>
+
+      <div class="pane" id="pane-overview">
+        <div class="pt-head"><span class="k" id="ovK">Sea level in 2100</span><h2 id="ovTitle"></h2><p id="ovSub"></p></div>
+        <div class="fld" style="margin-top:16px"><label>Year <output id="yrOut">2100</output></label><input type="range" id="yr" min="2020" max="2150" step="5" value="2100"></div>
+        <div class="hero" id="ovHero"><div><div class="big" id="ovBig"></div><div class="cap" id="ovCap"></div></div><div class="side" id="ovSide"></div></div>
+        <dl class="facts three" id="ovFacts"></dl>
+        <div class="sub">All scenarios <span>median and likely range (17–83 %), relative to 1995–2014</span></div>
+        <div class="chart tall"><canvas id="cAll"></canvas></div>
+        <div class="key" id="scKey"></div>
+        <p class="note" id="ovNote"></p>
+      </div>
+
+      <div class="pane" id="pane-scen" hidden>
+        <div class="sub" style="margin-top:0">Scenario table <span id="tabSub"></span></div>
+        <div class="tblwrap"><table class="tbl" id="tSc"></table></div>
+        <div class="sub">Rate of rise <span>mm per year, median</span></div>
+        <div class="chart"><canvas id="cRate"></canvas></div>
+        <div class="sub">Threshold crossing <span>when does sea level reach…</span></div>
+        <div class="row2"><div class="fld"><label>Threshold <output id="thOut"></output></label><input type="range" id="th" min="10" max="200" step="5" value="50"></div><div class="fld"><label>Commitment</label><div class="hint">Sea level keeps rising for centuries after emissions stop; the 2150 values already differ more than 2100.</div></div></div>
+        <div class="tblwrap"><table class="tbl" id="tTh"></table></div>
+      </div>
+
+      <div class="pane" id="pane-drivers" hidden>
+        <div class="pt-head"><span class="k">Why the sea rises</span><h2>Contributions in 2100</h2><p>Global-mean medians from IPCC AR6 Table 9.8, rounded. Antarctica's share is the most uncertain; the "high-end" scenario includes ice-sheet processes AR6 rates as low confidence.</p></div>
+        <div class="chart tall" style="margin-top:16px"><canvas id="cDrv"></canvas></div>
+        <dl class="facts" id="drvFacts"></dl>
+        <p class="note">Ocean warming (thermal expansion) and glaciers respond within decades; the great ice sheets respond over centuries. That is why the scenarios fan out after 2050, and why much of the rise after 2100 is already locked in.</p>
+      </div>
+
+      <div class="pane" id="pane-flood" hidden>
+        <div class="pt-head"><span class="k">What it means on the ground</span><h2>Island flooding tool</h2><p>Set how high the land (or a sea wall) stands above mean sea level, and how high the tide and waves reach. The tool finds the year each scenario overtops it.</p></div>
+        <div class="form" style="margin-top:16px">
+          <div class="row3">
+            <div class="fld"><label>Land / crest <output>m MSL</output></label><input type="number" id="landZ" value="1.2" step="0.05"></div>
+            <div class="fld"><label>Spring high tide <output>m</output></label><input type="number" id="tideZ" value="0.45" step="0.05"></div>
+            <div class="fld"><label>Swell / surge <output>m</output></label><input type="number" id="surgeZ" value="0.35" step="0.05"></div>
+          </div>
+          <span class="hint">Most Maldivian islands stand about 1–1.5 m above mean sea level. Malé's spring high tides reach roughly 0.4–0.5 m above mean sea level; long-period swell from the Southern Ocean (as in May 2007) can add a few tens of cm on exposed reef rims. Use local survey values where you have them.</span>
+        </div>
+        <div class="hero bad" id="flHero" style="margin-top:16px"><div><div class="big" id="flBig"></div><div class="cap" id="flCap"></div></div><div class="side" id="flSide"></div></div>
+        <div class="sub">Water level vs land <span>spring high tide + sea-level rise, with swell on top</span></div>
+        <div class="chart tall"><canvas id="cFl"></canvas></div>
+        <div class="tblwrap" style="margin-top:12px"><table class="tbl" id="tFl"></table></div>
+        <div class="sub">Freeboard <span>how far below the land the spring high tide stays, median</span></div>
+        <div class="chart short"><canvas id="cFb"></canvas></div>
+      </div>
+
+      <div class="pane" id="pane-freq" hidden>
+        <div class="pt-head"><span class="k">More frequent extremes</span><h2>Today's rare high water, tomorrow's normal</h2><p>Extreme still-water levels around the Maldives vary within a narrow band, so even a small rise makes today's rare events common. This uses a Gumbel tail with the scale set below.</p></div>
+        <div class="row2" style="margin-top:14px">
+          <div class="fld"><label>Gumbel scale <output id="gsOut">6 cm</output></label><input type="range" id="gs" min="3" max="20" step="0.5" value="6"><span class="hint">Spread of annual maximum water levels. Equatorial, cyclone-free gauges are typically 5–10 cm.</span></div>
+          <div class="fld"><label>Event today <output id="rpOut">1 in 100 yr</output></label><select id="rp"><option value="10">1 in 10 years</option><option value="50">1 in 50 years</option><option value="100" selected>1 in 100 years</option><option value="500">1 in 500 years</option></select></div>
+        </div>
+        <div class="hero" style="margin-top:14px"><div><div class="big" id="frBig"></div><div class="cap" id="frCap"></div></div><div class="side" id="frSide"></div></div>
+        <div class="sub">How many times more often <span>amplification factor (log scale), median rise</span></div>
+        <div class="chart tall"><canvas id="cFr"></canvas></div>
+        <div class="tblwrap" style="margin-top:12px"><table class="tbl" id="tFr"></table></div>
+        <p class="note">Amplification factor = exp(Δ / σ) for a Gumbel distribution, where Δ is the sea-level rise and σ the scale. When the factor exceeds the return period, the event happens every year on average. This ignores changes in storms and swell, which are not well constrained for the Maldives.</p>
+      </div>
+
+      <div class="pane" id="pane-plan" hidden>
+        <div class="pt-head"><span class="k">Design allowance</span><h2>How much rise to plan for</h2><p>For a structure built now that must work until the end of its design life, the allowance is the projected rise by then. Risk-averse projects (harbours, power, airports, sea walls) use the upper end.</p></div>
+        <div class="form" style="margin-top:16px">
+          <div class="row3">
+            <div class="fld"><label>Build year</label><input type="number" id="bY" value="2027"></div>
+            <div class="fld"><label>Design life</label><input type="number" id="life" value="50"></div>
+            <div class="fld"><label>Risk tolerance</label><select id="risk"><option value="p50">Medium (median)</option><option value="p83" selected>Low (83rd pct)</option><option value="hi">Very low (high-end)</option></select></div>
+          </div>
+        </div>
+        <div class="hero" style="margin-top:16px"><div><div class="big" id="plBig"></div><div class="cap" id="plCap"></div></div><div class="side" id="plSide"></div></div>
+        <div class="sub">Allowance by scenario <span>at the end of design life, relative to the build year</span></div>
+        <div class="chart"><canvas id="cPl"></canvas></div>
+        <div class="sub">Typical design lives</div>
+        <div class="tblwrap"><table class="tbl" id="tLife"></table></div>
+      </div>
+
+      <div class="pane" id="pane-gauge" hidden>
+        <div class="pt-head"><span class="k">Observed</span><h2>Tide-gauge record</h2><p>Annual mean sea level from the University of Hawaii Sea Level Center (Hanimaadhoo, Malé, Gan), with the AR6 projections joined on. Or load your own CSV with date and sea level in mm.</p></div>
+        <div class="row2" style="margin-top:14px"><div class="fld"><label>Dataset</label><select id="gDs"><option value="global_daily_rqds">Research quality (checked, lags 1–2 yr)</option><option value="global_daily_fast">Fast delivery (recent, preliminary)</option></select></div><div class="fld"><label>Station</label><select id="gSt"><option value="">Load first</option></select></div></div>
+        <div class="acts"><button class="btn primary" id="gLoad">Load tide gauges</button><label class="btn" style="cursor:pointer">Upload CSV<input type="file" id="gFile" accept=".csv,.txt" hidden></label></div>
+        <div class="hero" style="margin-top:14px" id="gHero" hidden><div><div class="big" id="gBig"></div><div class="cap" id="gCap"></div></div><div class="side" id="gSide"></div></div>
+        <div class="chart tall" style="margin-top:12px"><canvas id="cG"></canvas></div>
+        <p class="note" id="gNote">Tide gauges measure sea level relative to the land, so they include any vertical land motion. Gaps and datum changes make short records noisy; trends from fewer than ~30 years mostly reflect natural variability (the Indian Ocean Dipole and El Niño shift Maldivian sea level by ±5–10 cm).</p>
+      </div>
+
+      <div class="pane" id="pane-settings" hidden>
+        <div class="pt-head"><span class="k">Settings</span><h2>Make it local</h2></div>
+        <div class="form" style="margin-top:16px">
+          <div class="fld"><label>Regional factor <output id="rfOut">×1.05</output></label><input type="range" id="rf" min="0.9" max="1.2" step="0.01" value="1.05"><span class="hint">AR6 projections for the central Indian Ocean run roughly 0–10 % above the global mean because melting ice sheets shift the Earth's gravity field ("fingerprints"). 1.00 shows the global-mean values. For official local numbers, see the NASA/IPCC Sea Level Projection Tool.</span></div>
+          <div class="fld"><label>Vertical land motion <output id="vlmOut">0.0 mm/yr</output></label><input type="range" id="vlm" min="-4" max="2" step="0.1" value="0"><span class="hint">Negative = subsidence, which adds to relative sea-level rise. Reclaimed land (e.g. Hulhumalé, Thilafushi) can settle faster than natural islands.</span></div>
+          <div class="fld"><label>Reference</label><div class="pseg" id="refSeg"><button data-v="1995" aria-pressed="true">1995–2014</button><button data-v="2020" aria-pressed="false">Relative to 2020</button></div></div>
+          <div class="fld"><label>Show high-end scenario</label><div class="pseg" id="hiSeg"><button data-v="1" aria-pressed="true">Yes</button><button data-v="0" aria-pressed="false">No</button></div><span class="hint">SSP5-8.5 including marine ice-cliff instability, which AR6 cannot rule out but has low confidence in.</span></div>
+          <div class="fld"><label>Your own projection (optional)</label><textarea id="own" placeholder="year,low,median,high (metres)&#10;2050,0.18,0.23,0.30&#10;2100,0.60,0.80,1.10"></textarea><span class="hint">Paste values from the NASA tool or a national study. They appear as "Custom" in every tab.</span></div>
+          <div class="acts"><button class="btn primary" id="ownApply">Apply</button><button class="btn" id="dlCsv">Download projections (CSV)</button></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ==========================================================================
+   Atoll geophysical suite: shared helpers
+   Research Development Office, The Maldives National University
+   ========================================================================== */
+const U = (() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const h = (tag, attrs = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k));
+    return e;
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (x, d = 1) => (x == null || !isFinite(x)) ? '–' : Number(x).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const sfmt = (x, d = 1) => (x == null || !isFinite(x)) ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), d);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ------------------------------------------------------------- storage */
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('atoll.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('atoll.' + k, JSON.stringify(v)); } catch (e) { } }
+  };
+
+  /* --------------------------------------------------------------- theme */
+  function initTheme(btn) {
+    const root = document.documentElement;
+    let t = store.get('theme', null);
+    if (!t) t = matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const apply = v => { root.dataset.theme = v; store.set('theme', v); document.dispatchEvent(new CustomEvent('themechange', { detail: v })); };
+    apply(t);
+    if (btn) btn.addEventListener('click', () => apply(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+  }
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+
+  /* ---------------------------------------------------------------- tabs */
+  function tabs(container, onChange) {
+    const btns = $$('button[data-tab]', container);
+    const show = name => {
+      btns.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
+      $$('.pane', container.parentElement).forEach(p => p.hidden = p.id !== 'pane-' + name);
+      onChange && onChange(name);
+      requestAnimationFrame(() => Object.values(charts).forEach(c => { try { c.resize(); } catch (e) { } }));
+    };
+    btns.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+    return show;
+  }
+  function pseg(el, onChange) {
+    const btns = $$('button', el);
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      onChange && onChange(b.dataset.v);
+    }));
+    return () => (btns.find(b => b.getAttribute('aria-pressed') === 'true') || {}).dataset?.v;
+  }
+
+  /* -------------------------------------------------------------- status */
+  let statusEl = null;
+  function status(msg, kind = '') {
+    statusEl = statusEl || $('#status');
+    if (!statusEl) return;
+    statusEl.textContent = msg || '';
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+  let toastT;
+  function toast(msg, err) {
+    let t = $('#toast');
+    if (!t) { t = h('div', { id: 'toast', class: 'toast', role: 'status' }); document.body.append(t); }
+    t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, err ? 6500 : 3200);
+  }
+
+  /* --------------------------------------------------------------- fetch */
+  const cache = new Map();
+  async function getJSON(url, { timeout = 45000, retries = 2, useCache = true } = {}) {
+    if (useCache && cache.has(url)) return cache.get(url);
+    let lastErr;
+    for (let a = 0; a <= retries; a++) {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
+      try {
+        const r = await fetch(url, { signal: ctl.signal });
+        clearTimeout(tm);
+        if (!r.ok) {
+          let reason = '';
+          try { const j = await r.json(); reason = j.reason || j.error || j.message || ''; } catch (e) { }
+          const err = new Error(`HTTP ${r.status}${reason ? ': ' + reason : ''}`); err.status = r.status;
+          if (r.status === 400 || r.status === 404) throw err;
+          lastErr = err;
+        } else {
+          const j = await r.json();
+          if (useCache) cache.set(url, j);
+          return j;
+        }
+      } catch (e) {
+        clearTimeout(tm);
+        lastErr = e.name === 'AbortError' ? new Error('the request timed out') : e;
+        if (e.status === 400 || e.status === 404) throw e;
+      }
+      if (a < retries) await sleep(1200 * (a + 1));
+    }
+    throw lastErr;
+  }
+
+  /* ------------------------------------------------------------ download */
+  function download(name, data, type = 'text/plain') {
+    const blob = data instanceof Blob ? data : new Blob([data], { type });
+    const a = h('a', { href: URL.createObjectURL(blob), download: name });
+    document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function csv(name, rows) {
+    const q = v => { if (v == null) return ''; const s = typeof v === 'number' ? (isFinite(v) ? String(+v.toFixed(6)) : '') : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    download(name, rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv');
+  }
+
+  /* -------------------------------------------------------------- charts */
+  const charts = {};
+  const PAL = ['#7ce8d7', '#e8bc82', '#a5c5d0', '#f08a7a', '#b9a6f2', '#9bd67c', '#f2d675', '#f29bc4', '#6fb7ff', '#d9e3e6'];
+  const DL = '<svg viewBox="0 0 16 16"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>';
+  function chartDefaults() {
+    if (!window.Chart) return;
+    const C = window.Chart;
+    C.defaults.font.family = "'DM Sans',system-ui,sans-serif";
+    C.defaults.font.size = 11;
+    C.defaults.color = '#accdd2';
+    C.defaults.borderColor = 'rgba(193,236,233,.10)';
+    C.defaults.maintainAspectRatio = false;
+    C.defaults.animation.duration = 350;
+    C.defaults.plugins.legend.labels.boxWidth = 12;
+    C.defaults.plugins.legend.labels.boxHeight = 3;
+    C.defaults.plugins.legend.labels.padding = 10;
+    C.defaults.plugins.tooltip.backgroundColor = '#041e29';
+    C.defaults.plugins.tooltip.borderColor = 'rgba(124,232,215,.35)';
+    C.defaults.plugins.tooltip.borderWidth = 1;
+    C.defaults.plugins.tooltip.padding = 9;
+    C.defaults.plugins.tooltip.titleColor = '#9cefe3';
+    C.defaults.elements.point.radius = 0;
+    C.defaults.elements.point.hoverRadius = 4;
+    C.defaults.elements.line.borderWidth = 2;
+    C.defaults.elements.line.tension = 0.2;
+    C.defaults.interaction = { mode: 'index', intersect: false };
+  }
+  function chart(id, cfg) {
+    const el = typeof id === 'string' ? document.getElementById(id) : id;
+    if (!el || !window.Chart) return null;
+    const key = el.id;
+    if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+    const wrap = el.parentElement;
+    if (wrap && wrap.classList.contains('chart') && !wrap.querySelector('.dl')) {
+      const b = h('button', { class: 'dl', title: 'Download this chart as PNG', 'aria-label': 'Download chart', html: DL });
+      b.addEventListener('click', () => savePNG(key));
+      wrap.append(b);
+    }
+    cfg.options = cfg.options || {};
+    charts[key] = new window.Chart(el, cfg);
+    return charts[key];
+  }
+  function savePNG(key) {
+    const c = charts[key]; if (!c) return;
+    const src = c.canvas, out = document.createElement('canvas');
+    out.width = src.width; out.height = src.height;
+    const g = out.getContext('2d'); g.fillStyle = '#0a3141'; g.fillRect(0, 0, out.width, out.height); g.drawImage(src, 0, 0);
+    out.toBlob(b => download((document.title.split(' ')[0] || 'chart').replace(/\W/g, '') + '_' + key + '.png', b));
+  }
+  const axis = (title, extra = {}) => Object.assign({ title: { display: !!title, text: title, color: '#88aab5', font: { size: 10.5, weight: '600' } }, grid: { color: 'rgba(193,236,233,.08)' }, ticks: { color: '#9cc2ca' } }, extra);
+
+  /* ---------------------------------------------------------- colour ramps */
+  const RAMPS = {
+    turbo: ['#30123b', '#4662d7', '#36aaf9', '#1ae4b6', '#72fe5e', '#c8ef34', '#faba39', '#f66b19', '#ca2a04', '#7a0403'],
+    sea: ['#e9f7f5', '#b4e7df', '#6fd0c6', '#2fa8a6', '#137b86', '#0b4f63', '#07304a'],
+    rdbu: ['#2166ac', '#4393c3', '#92c5de', '#d1e5f0', '#f7f7f7', '#fddbc7', '#f4a582', '#d6604d', '#b2182b'],
+    brbg: ['#8c510a', '#bf812d', '#dfc27d', '#f6e8c3', '#f5f5f5', '#c7eae5', '#80cdc1', '#35978f', '#01665e'],
+    ndvi: ['#7b4a1e', '#a8743c', '#d9b77a', '#efe4b0', '#c6df8a', '#8cc463', '#4d9a3c', '#1f6b2b', '#0b4019'],
+    heat: ['#fff5d6', '#fdd38a', '#fca55d', '#f2703d', '#d6412c', '#a3192a', '#67001f'],
+    mag: ['#fcfdbf', '#feb078', '#f1605d', '#b73779', '#721f81', '#2c115f'],
+    sun: ['#2b1d4e', '#6a2c70', '#b83b5e', '#f08a4b', '#f9d56e', '#fff6c2']
+  };
+  const hex2rgb = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  function rampRGB(name, t) {
+    const s = RAMPS[name] || RAMPS.turbo; t = clamp(isFinite(t) ? t : 0, 0, 1) * (s.length - 1);
+    const i = Math.min(Math.floor(t), s.length - 2), f = t - i, a = hex2rgb(s[i]), b = hex2rgb(s[i + 1]);
+    return [0, 1, 2].map(k => Math.round(a[k] + (b[k] - a[k]) * f));
+  }
+  const ramp = (name, t) => { const c = rampRGB(name, t); return `rgb(${c[0]},${c[1]},${c[2]})`; };
+  const rampCSS = name => `linear-gradient(90deg,${(RAMPS[name] || RAMPS.turbo).join(',')})`;
+  const alpha = (hex, a) => { const c = hex2rgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+
+  /* ---------------------------------------------------------------- stats */
+  const S = {
+    clean: a => a.filter(v => v != null && isFinite(v)),
+    sum: a => S.clean(a).reduce((s, v) => s + v, 0),
+    mean: a => { const c = S.clean(a); return c.length ? c.reduce((s, v) => s + v, 0) / c.length : NaN; },
+    sd: a => { const c = S.clean(a), m = S.mean(c); return c.length > 1 ? Math.sqrt(c.reduce((s, v) => s + (v - m) ** 2, 0) / (c.length - 1)) : NaN; },
+    min: a => { const c = S.clean(a); return c.length ? Math.min(...c) : NaN; },
+    max: a => { const c = S.clean(a); return c.length ? Math.max(...c) : NaN; },
+    q: (a, p) => { const c = S.clean(a).sort((x, y) => x - y); if (!c.length) return NaN; const i = (c.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return c[lo] + (c[hi] - c[lo]) * (i - lo); },
+    median: a => S.q(a, .5),
+    ncdf: z => { const t = 1 / (1 + .2316419 * Math.abs(z)), d = .3989423 * Math.exp(-z * z / 2); let p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; },
+    linreg(x, y) {
+      const P = x.map((v, i) => [v, y[i]]).filter(p => p[0] != null && p[1] != null && isFinite(p[0]) && isFinite(p[1]));
+      const n = P.length; if (n < 3) return { slope: NaN, intercept: NaN, r2: NaN, p: NaN, n };
+      const mx = P.reduce((s, p) => s + p[0], 0) / n, my = P.reduce((s, p) => s + p[1], 0) / n;
+      let sxx = 0, sxy = 0, syy = 0; P.forEach(([a, b]) => { sxx += (a - mx) ** 2; sxy += (a - mx) * (b - my); syy += (b - my) ** 2; });
+      const slope = sxy / sxx, intercept = my - slope * mx, r2 = syy ? (sxy * sxy) / (sxx * syy) : 0;
+      const se = Math.sqrt(Math.max(0, (syy - slope * sxy) / (n - 2)) / sxx), t = se ? slope / se : 0;
+      return { slope, intercept, r2, p: 2 * (1 - S.ncdf(Math.abs(t))), n, se };
+    },
+    sen(x, y) {
+      const P = x.map((v, i) => [v, y[i]]).filter(p => isFinite(p[0]) && isFinite(p[1]) && p[1] != null);
+      const sl = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (P[j][0] !== P[i][0]) sl.push((P[j][1] - P[i][1]) / (P[j][0] - P[i][0]));
+      const slope = S.median(sl); const icpt = S.median(P.map(p => p[1] - slope * p[0]));
+      return { slope, intercept: icpt };
+    },
+    mk(y) {
+      const c = S.clean(y), n = c.length; if (n < 4) return { z: NaN, p: NaN, tau: NaN };
+      let s = 0; for (let i = 0; i < n - 1; i++) for (let j = i + 1; j < n; j++) s += Math.sign(c[j] - c[i]);
+      const v = n * (n - 1) * (2 * n + 5) / 18, z = s > 0 ? (s - 1) / Math.sqrt(v) : s < 0 ? (s + 1) / Math.sqrt(v) : 0;
+      return { z, p: 2 * (1 - S.ncdf(Math.abs(z))), tau: s / (n * (n - 1) / 2) };
+    },
+    roll(a, w) { return a.map((_, i) => { if (i < w - 1) return null; const s = a.slice(i - w + 1, i + 1); const c = S.clean(s); return c.length >= Math.ceil(w * .7) ? S.mean(c) : null; }); },
+    hist(a, lo, hi, nb) { const bins = new Array(nb).fill(0), w = (hi - lo) / nb; for (const v of a) if (v != null && isFinite(v)) { const i = Math.floor((v - lo) / w); if (i >= 0 && i < nb) bins[i]++; else if (v === hi) bins[nb - 1]++; } return bins; }
+  };
+  const sigStars = p => !isFinite(p) ? '' : p < .01 ? '**' : p < .05 ? '*' : '';
+
+  /* ---------------------------------------------------------------- atolls */
+  const ATOLLS = [
+    { id: 'HA', name: 'Haa Alifu', cap: 'Dhidhdhoo', lat: 6.887, lon: 73.114, alat: 6.95, alon: 72.98 },
+    { id: 'HDh', name: 'Haa Dhaalu', cap: 'Kulhudhuffushi', lat: 6.622, lon: 73.07, alat: 6.62, alon: 73.03 },
+    { id: 'Sh', name: 'Shaviyani', cap: 'Funadhoo', lat: 6.15, lon: 73.29, alat: 6.25, alon: 73.2 },
+    { id: 'N', name: 'Noonu', cap: 'Manadhoo', lat: 5.767, lon: 73.41, alat: 5.85, alon: 73.37 },
+    { id: 'R', name: 'Raa', cap: 'Ungoofaaru', lat: 5.668, lon: 73.03, alat: 5.55, alon: 72.97 },
+    { id: 'B', name: 'Baa', cap: 'Eydhafushi', lat: 5.103, lon: 73.07, alat: 5.15, alon: 73.05 },
+    { id: 'Lh', name: 'Lhaviyani', cap: 'Naifaru', lat: 5.444, lon: 73.366, alat: 5.35, alon: 73.5 },
+    { id: 'K', name: 'Kaafu (Malé)', cap: 'Malé', lat: 4.175, lon: 73.509, alat: 4.35, alon: 73.5 },
+    { id: 'AA', name: 'Alifu Alifu', cap: 'Rasdhoo', lat: 4.263, lon: 72.991, alat: 4.1, alon: 72.88 },
+    { id: 'ADh', name: 'Alifu Dhaalu', cap: 'Mahibadhoo', lat: 3.757, lon: 72.969, alat: 3.62, alon: 72.85 },
+    { id: 'V', name: 'Vaavu', cap: 'Felidhoo', lat: 3.471, lon: 73.547, alat: 3.48, alon: 73.48 },
+    { id: 'M', name: 'Meemu', cap: 'Muli', lat: 2.917, lon: 73.58, alat: 2.95, alon: 73.5 },
+    { id: 'F', name: 'Faafu', cap: 'Nilandhoo', lat: 3.057, lon: 72.89, alat: 3.2, alon: 72.95 },
+    { id: 'Dh', name: 'Dhaalu', cap: 'Kudahuvadhoo', lat: 2.671, lon: 72.894, alat: 2.85, alon: 72.9 },
+    { id: 'Th', name: 'Thaa', cap: 'Veymandoo', lat: 2.188, lon: 73.095, alat: 2.35, alon: 73.1 },
+    { id: 'L', name: 'Laamu', cap: 'Fonadhoo', lat: 1.833, lon: 73.502, alat: 1.92, alon: 73.4 },
+    { id: 'GA', name: 'Gaafu Alifu', cap: 'Villingili', lat: 0.756, lon: 73.435, alat: 0.6, alon: 73.32 },
+    { id: 'GDh', name: 'Gaafu Dhaalu', cap: 'Thinadhoo', lat: 0.531, lon: 72.996, alat: 0.35, alon: 73.2 },
+    { id: 'Gn', name: 'Gnaviyani (Fuvahmulah)', cap: 'Fuvahmulah', lat: -0.298, lon: 73.424, alat: -0.298, alon: 73.424 },
+    { id: 'S', name: 'Seenu (Addu)', cap: 'Hithadhoo', lat: -0.613, lon: 73.093, alat: -0.64, alon: 73.16 }
+  ];
+  const atollOptions = (sel, val) => { sel.innerHTML = ATOLLS.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join(''); if (val) sel.value = val; };
+  const atoll = id => ATOLLS.find(a => a.id === id) || ATOLLS[7];
+
+  /* ------------------------------------------------------------------ map */
+  function makeMap(id, { center = [3.2, 73.2], zoom = 7, atolls = false, onAtoll } = {}) {
+    const L = window.L;
+    const map = L.map(id, { zoomControl: true, attributionControl: true, worldCopyJump: true, preferCanvas: true }).setView(center, zoom);
+    const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' });
+    const light = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' });
+    const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap contributors © CARTO' });
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
+    const pick = store.get('basemap', 'Satellite');
+    const bases = { 'Satellite': esri, 'Light': light, 'Dark': dark, 'OpenStreetMap': osm };
+    (bases[pick] || esri).addTo(map);
+    map.on('baselayerchange', e => store.set('basemap', e.name));
+    map._ctl = L.control.layers(bases, {}, { position: 'topright', collapsed: true }).addTo(map);
+    L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
+    if (atolls) {
+      const grp = L.layerGroup().addTo(map);
+      ATOLLS.forEach(a => {
+        const m = L.circleMarker([a.alat, a.alon], { radius: 7, color: '#ffffff', weight: 2, fillColor: '#0a8f8c', fillOpacity: .95 });
+        m.bindTooltip(a.name, { direction: 'top', offset: [0, -6] });
+        m.on('click', () => onAtoll && onAtoll(a));
+        m.addTo(grp); a._m = m;
+      });
+      map._atolls = grp;
+      map._ctl.addOverlay(grp, 'Atolls');
+    }
+    setTimeout(() => map.invalidateSize(), 200);
+    addEventListener('resize', () => map.invalidateSize());
+    return map;
+  }
+  function highlightAtoll(id) {
+    ATOLLS.forEach(a => a._m && a._m.setStyle(a.id === id ? { radius: 10, fillColor: '#f2b376', color: '#fff' } : { radius: 7, fillColor: '#0a8f8c', color: '#fff' }));
+  }
+  const toRad = d => d * Math.PI / 180;
+  function dist(lat1, lon1, lat2, lon2) {
+    const R = 6371.0088, dl = toRad(lat2 - lat1), dn = toRad(lon2 - lon1);
+    const a = Math.sin(dl / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dn / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+
+  /* ---------------------------------------------------------------- modal */
+  const CREDIT = 'Research Development Office, The Maldives National University · <a href="mailto:shuaib.rasheed@mnu.edu.mv">shuaib.rasheed@mnu.edu.mv</a>';
+  function about(btn, html) {
+    const m = h('div', { class: 'modal', hidden: true, role: 'dialog', 'aria-modal': 'true' });
+    m.innerHTML = `<div class="box"><button class="ib x" aria-label="Close"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>${html}<p class="credit">${CREDIT}</p></div>`;
+    document.body.append(m);
+    const close = () => m.hidden = true;
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.x')) close(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    btn && btn.addEventListener('click', () => m.hidden = false);
+    return m;
+  }
+
+  /* --------------------------------------------------------- misc helpers */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const today = () => new Date().toISOString().slice(0, 10);
+  function libsOK(names) {
+    const miss = names.filter(n => !window[n]);
+    if (miss.length) { status('Could not load ' + miss.join(', ') + ' from the internet. Check your connection and reload.', 'err'); return false; }
+    return true;
+  }
+  // monsoon season label for a month index (0-11): NE monsoon (Iruvai) Dec–Mar, SW (Hulhangu) May–Oct
+  const season = m => (m === 11 || m <= 2) ? 'NE' : (m >= 4 && m <= 9) ? 'SW' : 'TR';
+
+  return { $, $$, h, esc, fmt, sfmt, clamp, sleep, store, initTheme, isDark, tabs, pseg, status, toast, getJSON, download, csv, charts, chart, chartDefaults, savePNG, axis, PAL, RAMPS, ramp, rampRGB, rampCSS, alpha, S, sigStars, ATOLLS, atollOptions, atoll, makeMap, highlightAtoll, dist, toRad, about, CREDIT, MONTHS, isLeap, today, libsOK, season };
+})();
+
+</script>
+<script>
+'use strict';
+const { $, $$, h, fmt, sfmt, S } = U;
+/* IPCC AR6 WG1 Table 9.9 global-mean sea-level rise (m) relative to 1995–2014: [p17, p50, p83] */
+const SC = [
+  { id: 'ssp119', n: 'SSP1-1.9', c: '#4fc3e8', d: 'Very low emissions · ≈1.4 °C by 2100', pts: { 2020: [.05, .06, .07], 2030: [.08, .09, .12], 2050: [.15, .18, .23], 2100: [.28, .38, .55], 2150: [.37, .57, .86] }, drv: [.12, .08, .05, .10, .03] },
+  { id: 'ssp126', n: 'SSP1-2.6', c: '#6f9fe0', d: 'Low emissions · ≈1.8 °C', pts: { 2020: [.05, .06, .07], 2030: [.08, .09, .12], 2050: [.16, .19, .25], 2100: [.32, .44, .62], 2150: [.46, .68, .99] }, drv: [.14, .09, .06, .11, .03] },
+  { id: 'ssp245', n: 'SSP2-4.5', c: '#f7a440', d: 'Intermediate · ≈2.7 °C', pts: { 2020: [.05, .06, .07], 2030: [.08, .09, .12], 2050: [.17, .20, .26], 2100: [.44, .56, .76], 2150: [.66, .92, 1.33] }, drv: [.20, .12, .08, .11, .03] },
+  { id: 'ssp370', n: 'SSP3-7.0', c: '#ef5b55', d: 'High emissions · ≈3.6 °C', pts: { 2020: [.05, .06, .07], 2030: [.08, .10, .12], 2050: [.18, .22, .27], 2100: [.55, .68, .90], 2150: [.89, 1.19, 1.65] }, drv: [.25, .15, .11, .11, .03] },
+  { id: 'ssp585', n: 'SSP5-8.5', c: '#d63a6a', d: 'Very high emissions · ≈4.4 °C', pts: { 2020: [.05, .06, .07], 2030: [.09, .10, .12], 2050: [.20, .23, .29], 2100: [.63, .77, 1.01], 2150: [.98, 1.32, 1.88] }, drv: [.30, .18, .13, .12, .03] },
+  { id: 'hi', n: 'High-end', c: '#c9a7ff', d: 'SSP5-8.5 incl. low-confidence ice-sheet collapse', pts: { 2020: [.05, .06, .07], 2030: [.09, .10, .13], 2050: [.20, .24, .32], 2100: [.63, .88, 1.60], 2150: [.98, 1.98, 4.82] }, drv: [.30, .18, .13, .24, .03], dash: [6, 4] }
+];
+const DRV = ['Ocean warming', 'Glaciers', 'Greenland', 'Antarctica', 'Land water'];
+const DRVC = ['#7ce8d7', '#a5c5d0', '#e8bc82', '#f08a7a', '#9bd67c'];
+const GAUGES = [{ n: 'Hanimaadhoo', lat: 6.767, lon: 73.183 }, { n: 'Malé (Hulhulé)', lat: 4.19, lon: 73.527 }, { n: 'Gan (Addu)', lat: -0.686, lon: 73.15 }];
+const YEARS = []; for (let y = 2005; y <= 2150; y++) YEARS.push(y);
+const st = { sc: 'ssp245', unit: 'cm', year: 2100, rf: 1.05, vlm: 0, ref: 1995, hi: true, own: null, atoll: 'K', name: 'Kaafu (Malé)', gauge: null };
+
+/* monotone cubic (Fritsch–Carlson) through the AR6 anchor years, with 0 at 2005 (mid-baseline) */
+function pchip(xs, ys, xq) {
+  const n = xs.length, d = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 * (xs[i + 1] - xs[i - 1]) / ((2 * xs[i + 1] - xs[i] - xs[i - 1]) / d[i - 1] + (xs[i + 1] + xs[i] - 2 * xs[i - 1]) / d[i]);
+  return xq.map(x => { let i = 0; while (i < n - 2 && x > xs[i + 1]) i++; const hh = xs[i + 1] - xs[i], t = (x - xs[i]) / hh; const h00 = 2 * t ** 3 - 3 * t ** 2 + 1, h10 = t ** 3 - 2 * t ** 2 + t, h01 = -2 * t ** 3 + 3 * t ** 2, h11 = t ** 3 - t ** 2; return h00 * ys[i] + h10 * hh * m[i] + h01 * ys[i + 1] + h11 * hh * m[i + 1]; });
+}
+function curves(s) {
+  const yrs = [2005, ...Object.keys(s.pts).map(Number)];
+  const out = {};
+  ['lo', 'md', 'hi'].forEach((k, j) => {
+    const ys = [0, ...Object.values(s.pts).map(v => v[j])];
+    let c = pchip(yrs, ys, YEARS).map((v, i) => v * st.rf - st.vlm / 1000 * (YEARS[i] - 2005));
+    if (st.ref === 2020) { const z = c[YEARS.indexOf(2020)]; c = c.map(v => v - z); }
+    out[k] = c;
+  });
+  return out;
+}
+function allScen() { const L = SC.filter(s => st.hi || s.id !== 'hi'); if (st.own) L.push(st.own); return L; }
+const conv = m => st.unit === 'cm' ? m * 100 : st.unit === 'ft' ? m * 3.28084 : m;
+const U_ = () => st.unit;
+const dig = () => st.unit === 'cm' ? 0 : 2;
+const at = (arr, y) => arr[YEARS.indexOf(U.clamp(Math.round(y), 2005, 2150))];
+const scen = () => allScen().find(s => s.id === st.sc) || SC[2];
+
+/* ------------------------------------------------------------------- UI */
+U.initTheme($('#themeBtn')); U.chartDefaults(); U.atollOptions($('#atollSel'), 'K');
+const fillScSel = () => { const s = $('#scSel'); s.innerHTML = allScen().map(x => `<option value="${x.id}">${x.n}</option>`).join(''); s.value = st.sc; };
+fillScSel();
+U.tabs($('#tabs'), () => setTimeout(drawAll, 30));
+$('#scSel').addEventListener('change', e => { st.sc = e.target.value; drawAll(); });
+U.pseg($('#unitSeg'), v => { st.unit = v; drawAll(); });
+U.pseg($('#refSeg'), v => { st.ref = +v; drawAll(); });
+U.pseg($('#hiSeg'), v => { st.hi = v === '1'; if (!st.hi && st.sc === 'hi') st.sc = 'ssp585'; fillScSel(); drawAll(); });
+$('#yr').addEventListener('input', e => { st.year = +e.target.value; drawAll(); });
+$('#rf').addEventListener('input', e => { st.rf = +e.target.value; $('#rfOut').textContent = '×' + st.rf.toFixed(2); drawAll(); });
+$('#vlm').addEventListener('input', e => { st.vlm = +e.target.value; $('#vlmOut').textContent = st.vlm.toFixed(1) + ' mm/yr'; drawAll(); });
+['th', 'landZ', 'tideZ', 'surgeZ', 'gs', 'rp', 'bY', 'life', 'risk'].forEach(id => $('#' + id).addEventListener('input', drawAll));
+$('#ownApply').addEventListener('click', () => {
+  const rows = $('#own').value.trim().split(/\n+/).map(l => l.split(/[,;\t ]+/).map(Number)).filter(r => r.length >= 4 && r.every(isFinite) && r[0] > 2005);
+  if (!rows.length) { st.own = null; fillScSel(); drawAll(); return U.toast('No valid rows; custom projection removed.'); }
+  rows.sort((a, b) => a[0] - b[0]);
+  const pts = {}; rows.forEach(r => pts[r[0]] = [r[1], r[2], r[3]]);
+  if (!pts[2150]) { const l = rows[rows.length - 1], k = (2150 - 2005) / (l[0] - 2005); pts[2150] = [l[1] * k, l[2] * k, l[3] * k]; }
+  st.own = { id: 'own', n: 'Custom', c: '#ffffff', d: 'Your own projection', pts, drv: null, dash: [2, 3] };
+  st.sc = 'own'; fillScSel(); drawAll(); U.toast('Custom projection added');
+});
+const map = U.makeMap('map', { center: [3.2, 73.2], zoom: 7, atolls: true, onAtoll: a => { st.atoll = a.id; st.name = a.name; $('#atollSel').value = a.id; U.highlightAtoll(a.id); drawAll(); } });
+GAUGES.forEach(g => L.circleMarker([g.lat, g.lon], { radius: 6, color: '#0c3b49', weight: 2, fillColor: '#f2d675', fillOpacity: 1 }).bindTooltip('Tide gauge · ' + g.n).addTo(map));
+$('#atollSel').addEventListener('change', e => { const a = U.atoll(e.target.value); st.atoll = a.id; st.name = a.name; U.highlightAtoll(a.id); map.flyTo([a.lat, a.lon], 9); drawAll(); });
+U.highlightAtoll('K');
+
+/* -------------------------------------------------------------- drawing */
+const ds = (label, data, color, extra = {}) => Object.assign({ label, data, borderColor: color, backgroundColor: color, borderWidth: 1.8, pointRadius: 0 }, extra);
+const xAx = () => U.axis('', { type: 'linear', min: st.ref === 2020 ? 2020 : 2005, max: 2150, ticks: { stepSize: 20, color: '#9cc2ca', callback: v => v } });
+const xy = (arr, f = conv) => YEARS.map((y, i) => ({ x: y, y: f(arr[i]) })).filter(p => p.x >= (st.ref === 2020 ? 2020 : 2005));
+function drawAll() {
+  const s = scen(), C = curves(s), y = st.year, d = dig(), u = U_();
+  $('#yrOut').textContent = y; $('#ptYear').textContent = y; $('#ptName').textContent = st.name;
+  $('#ovK').textContent = `Sea level in ${y}`; $('#ovTitle').textContent = `${s.n} · ${st.name}`; $('#ovSub').textContent = s.d + '.';
+  $('#ovBig').innerHTML = `${sfmt(conv(at(C.md, y)), d)}<small>${u}</small>`;
+  $('#ovCap').textContent = `Median rise relative to ${st.ref === 2020 ? '2020' : '1995–2014'}. Likely range ${fmt(conv(at(C.lo, y)), d)}–${fmt(conv(at(C.hi, y)), d)} ${u} (17–83 %).`;
+  $('#ovHero').className = 'hero' + (at(C.md, y) > .7 ? ' bad' : at(C.md, y) > .4 ? ' warm' : '');
+  const rate = (at(C.md, y) - at(C.md, y - 5)) / 5 * 1000;
+  $('#ovSide').innerHTML = `<b>${fmt(rate, 1)}</b>mm/yr in ${y}<br><b style="margin-top:8px">${fmt(conv(at(C.hi, y)), d)}</b>upper likely, ${u}`;
+  $('#ovFacts').innerHTML = allScen().map(x => { const c = curves(x); return `<div><dt><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${x.c};margin-right:6px"></i>${x.n}</dt><dd>${fmt(conv(at(c.md, y)), d)}<small>${u}</small></dd></div>`; }).join('');
+  // all scenarios chart
+  const sets = []; allScen().forEach(x => { const c = curves(x); const sel = x.id === st.sc; sets.push(ds(x.n + ' lo', xy(c.lo), 'transparent', { borderWidth: 0 }), ds(x.n + ' range', xy(c.hi), 'transparent', { fill: '-1', backgroundColor: U.alpha(x.c === '#ffffff' ? '#dddddd' : x.c, sel ? .22 : .07), borderWidth: 0 }), ds(x.n, xy(c.md), x.c, { borderWidth: sel ? 3.2 : 1.6, borderDash: x.dash || [] })); });
+  const top = conv(Math.max(...allScen().filter(x => x.id !== 'hi' || st.sc === 'hi').map(x => at(curves(x).hi, 2150)))) * 1.05;
+  sets.push(ds('Year', [{ x: y, y: 0 }, { x: y, y: top }], 'rgba(255,255,255,.35)', { borderWidth: 1, borderDash: [3, 3] }));
+  U.chart('cAll', { type: 'line', data: { datasets: sets }, options: { plugins: { legend: { display: false }, tooltip: { filter: i => !/ (lo|range)$|^Year$/.test(i.dataset.label) } }, scales: { x: xAx(), y: U.axis(`Rise (${u})`, { max: top, min: st.ref === 2020 ? undefined : 0 }) } } });
+  $('#scKey').innerHTML = allScen().map(x => `<span><i style="background:${x.c}"></i>${x.n}</span>`).join('');
+  $('#ovNote').innerHTML = `Values are IPCC AR6 global-mean projections × ${st.rf.toFixed(2)} (regional factor)${st.vlm ? `, plus ${fmt(-st.vlm, 1)} mm/yr of land motion` : ''}. Between AR6's anchor years (2020, 2030, 2050, 2100, 2150) the curves are smoothly interpolated. Change these in Settings.`;
+  drawScen(); drawDrivers(); drawFlood(); drawFreq(); drawPlan(); legend();
+}
+function drawScen() {
+  const d = dig(), u = U_(), yrs = [2030, 2050, 2070, 2100, 2150];
+  $('#tabSub').textContent = `median (likely range), ${u}`;
+  $('#tSc').innerHTML = `<tr><th>Scenario</th>${yrs.map(y => `<th class="n">${y}</th>`).join('')}</tr>` + allScen().map(x => { const c = curves(x); return `<tr class="c${x.id === st.sc ? ' on' : ''}" data-id="${x.id}"><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${x.c};margin-right:6px"></i>${x.n}</td>${yrs.map(y => `<td class="n">${fmt(conv(at(c.md, y)), d)}<br><span style="color:#7fa3ad;font-size:10px">${fmt(conv(at(c.lo, y)), d)}–${fmt(conv(at(c.hi, y)), d)}</span></td>`).join('')}</tr>`; }).join('');
+  $$('#tSc tr.c').forEach(tr => tr.onclick = () => { st.sc = tr.dataset.id; $('#scSel').value = st.sc; drawAll(); });
+  U.chart('cRate', { type: 'line', data: { datasets: allScen().map(x => { const c = curves(x).md; return ds(x.n, YEARS.slice(1).map((y, i) => ({ x: y, y: (c[i + 1] - c[i]) * 1000 })).filter(p => p.x >= 2010), x.c, { borderDash: x.dash || [], borderWidth: x.id === st.sc ? 3 : 1.6 }); }) }, options: { plugins: { legend: { display: false } }, scales: { x: U.axis('', { type: 'linear', min: 2010, max: 2150, ticks: { stepSize: 20, color: '#9cc2ca', callback: v => v } }), y: U.axis('mm per year') } } });
+  const th = +$('#th').value / 100; $('#thOut').textContent = `${fmt(conv(th), d)} ${u}`;
+  const cross = arr => { const i = arr.findIndex(v => v >= th); return i < 0 ? null : YEARS[i]; };
+  $('#tTh').innerHTML = `<tr><th>Scenario</th><th class="n">Earliest</th><th class="n">Median</th><th class="n">Latest</th></tr>` + allScen().map(x => { const c = curves(x); const e = cross(c.hi), m = cross(c.md), l = cross(c.lo); return `<tr><td>${x.n}</td><td class="n">${e || '> 2150'}</td><td class="n"><b>${m || '> 2150'}</b></td><td class="n">${l || '> 2150'}</td></tr>`; }).join('');
+}
+function drawDrivers() {
+  const L = allScen().filter(x => x.drv);
+  U.chart('cDrv', { type: 'bar', data: { labels: L.map(x => x.n), datasets: DRV.map((n, k) => ({ label: n, data: L.map(x => conv(x.drv[k] * st.rf)), backgroundColor: DRVC[k], borderRadius: 2 })) }, options: { scales: { x: U.axis('', { stacked: true }), y: U.axis(`Rise by 2100 (${U_()})`, { stacked: true }) } } });
+  const s = scen(); if (!s.drv) { $('#drvFacts').innerHTML = ''; return; }
+  const tot = s.drv.reduce((a, b) => a + b, 0);
+  $('#drvFacts').innerHTML = DRV.map((n, k) => `<div><dt><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${DRVC[k]};margin-right:6px"></i>${n} · ${s.n}</dt><dd>${fmt(100 * s.drv[k] / tot, 0)}<small>% · ${fmt(conv(s.drv[k] * st.rf), dig())} ${U_()}</small></dd></div>`).join('');
+}
+function drawFlood() {
+  const z = +$('#landZ').value, t = +$('#tideZ').value, w = +$('#surgeZ').value, d = dig(), u = U_();
+  const s = scen(), C = curves(s);
+  // shift to "above present-day MSL": projections are vs 1995–2014; land heights are vs present MSL ≈ 2020 level
+  const off = st.ref === 2020 ? 0 : at(C.md, 2020);
+  const lvl = a => a.map(v => v - off);
+  const yrX = (arr, add) => { const i = YEARS.findIndex((y, k) => y >= 2020 && arr[k] - off + add >= z); return i < 0 ? null : YEARS[i]; };
+  const chronic = yrX(C.md, t), episodic = yrX(C.md, t + w), epiEarly = yrX(C.hi, t + w);
+  $('#flBig').innerHTML = episodic ? `${episodic}` : 'after 2150';
+  $('#flCap').textContent = `Under ${s.n}, spring high tide plus ${fmt(w, 2)} m of swell first overtops land at ${fmt(z, 2)} m in ${episodic || 'after 2150'} (median rise; ${epiEarly ? 'as early as ' + epiEarly : 'not before 2150'} at the upper likely value).`;
+  $('#flSide').innerHTML = `<b>${chronic || '> 2150'}</b>spring tides alone<br>reach the land`;
+  $('#flHero').className = 'hero' + (episodic && episodic < 2100 ? ' bad' : episodic ? ' warm' : '');
+  const toU = v => conv(v);
+  const sets = [ds('Land / crest', YEARS.filter(y => y >= 2020).map(y => ({ x: y, y: toU(z) })), '#e8bc82', { borderWidth: 3 }),
+  ds('lo', xy(C.lo, v => toU(v - off + t)), 'transparent', { borderWidth: 0 }), ds('Spring high tide (likely range)', xy(C.hi, v => toU(v - off + t)), 'transparent', { fill: '-1', backgroundColor: 'rgba(111,183,255,.18)', borderWidth: 0 }),
+  ds('Spring high tide', xy(C.md, v => toU(v - off + t)), '#6fb7ff', { borderWidth: 2.4 }),
+  ds('+ swell / surge', xy(C.md, v => toU(v - off + t + w)), '#f08a7a', { borderWidth: 2, borderDash: [5, 3] }),
+  ds('Mean sea level', xy(C.md, v => toU(v - off)), '#7ce8d7', { borderWidth: 1.6 })];
+  U.chart('cFl', { type: 'line', data: { datasets: sets.map(x => (x.data = x.data.filter(p => p.x >= 2020), x)) }, options: { plugins: { legend: { labels: { filter: i => i.text !== 'lo' } } }, scales: { x: U.axis('', { type: 'linear', min: 2020, max: 2150, ticks: { stepSize: 20, color: '#9cc2ca', callback: v => v } }), y: U.axis(`Height above today's MSL (${u})`) } } });
+  $('#tFl').innerHTML = `<tr><th>Scenario</th><th class="n">Tides reach land</th><th class="n">With swell</th><th class="n">Swell, upper likely</th></tr>` + allScen().map(x => { const c = curves(x); return `<tr><td>${x.n}</td><td class="n">${yrX(c.md, t) || '> 2150'}</td><td class="n"><b>${yrX(c.md, t + w) || '> 2150'}</b></td><td class="n">${yrX(c.hi, t + w) || '> 2150'}</td></tr>`; }).join('');
+  U.chart('cFb', { type: 'line', data: { datasets: allScen().map(x => ds(x.n, xy(curves(x).md, v => toU(z - (v - off) - t)).filter(p => p.x >= 2020), x.c, { borderDash: x.dash || [] })) }, options: { plugins: { legend: { display: false } }, scales: { x: U.axis('', { type: 'linear', min: 2020, max: 2150, ticks: { stepSize: 20, color: '#9cc2ca', callback: v => v } }), y: U.axis(`Freeboard (${u})`) } } });
+}
+function drawFreq() {
+  const sg = +$('#gs').value / 100, T = +$('#rp').value; $('#gsOut').textContent = (sg * 100).toFixed(1) + ' cm'; $('#rpOut').textContent = '1 in ' + T + ' yr';
+  const s = scen(), C = curves(s), y = st.year;
+  const off = st.ref === 2020 ? 0 : at(C.md, 2020);
+  const af = v => Math.exp(Math.max(0, v - off) / sg);
+  const f = af(at(C.md, y)), newT = T / f;
+  $('#frBig').innerHTML = f >= T ? 'every year' : `1 in ${fmt(newT, newT < 10 ? 1 : 0)}<small>yr</small>`;
+  $('#frCap').textContent = `Today's 1-in-${T}-year high water, by ${y} under ${s.n} (median). It happens about ${fmt(Math.min(f, 1e6), f < 10 ? 1 : 0)}× as often.`;
+  const yAnnual = YEARS.find((yy, i) => yy >= 2020 && af(C.md[i]) >= T);
+  $('#frSide').innerHTML = `<b>${yAnnual || '> 2150'}</b>becomes a yearly event`;
+  U.chart('cFr', { type: 'line', data: { datasets: allScen().map(x => ds(x.n, xy(curves(x).md, v => af(v)).filter(p => p.x >= 2020), x.c, { borderDash: x.dash || [], borderWidth: x.id === st.sc ? 3 : 1.6 })).concat([ds(`Annual (×${T})`, [{ x: 2020, y: T }, { x: 2150, y: T }], 'rgba(255,255,255,.5)', { borderDash: [4, 4], borderWidth: 1.2 })]) }, options: { scales: { x: U.axis('', { type: 'linear', min: 2020, max: 2150, ticks: { stepSize: 20, color: '#9cc2ca', callback: v => v } }), y: U.axis('times more frequent', { type: 'logarithmic', min: 1, max: 1e5, ticks: { color: '#9cc2ca', callback: v => [1, 10, 100, 1000, 10000, 100000].includes(v) ? '×' + v.toLocaleString() : '' } }) } } });
+  const ys = [2030, 2050, 2070, 2100];
+  $('#tFr').innerHTML = `<tr><th>Scenario</th>${ys.map(q => `<th class="n">${q}</th>`).join('')}</tr>` + allScen().map(x => { const c = curves(x); return `<tr><td>${x.n}</td>${ys.map(q => { const ff = af(at(c.md, q)); return `<td class="n">${ff >= T ? '<span class="pill r">yearly</span>' : '1 in ' + fmt(T / ff, T / ff < 10 ? 1 : 0)}</td>`; }).join('')}</tr>`; }).join('');
+}
+function drawPlan() {
+  const b = +$('#bY').value, life = +$('#life').value, risk = $('#risk').value, e = U.clamp(b + life, 2020, 2150), d = dig(), u = U_();
+  const val = (x, k) => { const c = curves(x); const arr = k === 'p50' ? c.md : c.hi; return at(arr, e) - at(c.md, b); };
+  const s = scen(); const v = risk === 'hi' ? val(SC[5], 'p83') : val(s, risk);
+  $('#plBig').innerHTML = `${fmt(conv(v), d)}<small>${u}</small>`;
+  $('#plCap').textContent = `Allowance for a structure built in ${b} with a ${life}-year life (to ${e}), ${risk === 'hi' ? 'high-end scenario, upper likely value' : s.n + ', ' + (risk === 'p50' ? 'median' : '83rd percentile')}. Add this on top of today's design water level.`;
+  $('#plSide').innerHTML = b + life > 2150 ? '<b>!</b>beyond 2150,<br>capped' : `<b>${e}</b>end of life`;
+  const L = allScen();
+  U.chart('cPl', { type: 'bar', data: { labels: L.map(x => x.n), datasets: [{ label: 'Median', data: L.map(x => conv(val(x, 'p50'))), backgroundColor: L.map(x => U.alpha(x.c === '#ffffff' ? '#dddddd' : x.c, .55)), borderRadius: 3 }, { label: '83rd percentile', data: L.map(x => conv(val(x, 'p83'))), backgroundColor: L.map(x => x.c), borderRadius: 3 }] }, options: { scales: { x: U.axis(''), y: U.axis(`Allowance (${u})`) } } });
+  const lives = [['Beach nourishment, revetments', 20], ['Houses, schools, clinics', 50], ['Harbours, roads, sea walls', 50], ['Power and desalination plants', 40], ['Airports, land reclamation', 100], ['Cemeteries, heritage, land titles', 150]];
+  $('#tLife').innerHTML = '<tr><th>Asset</th><th class="n">Life</th><th class="n">' + s.n + ' (83 %)</th></tr>' + lives.map(([n, l]) => { const c = curves(s); const ee = U.clamp(b + l, 2020, 2150); return `<tr><td>${n}</td><td class="n">${l} yr</td><td class="n">${fmt(conv(at(c.hi, ee) - at(c.md, b)), d)} ${u}</td></tr>`; }).join('');
+}
+function legend() {
+  const s = scen(), C = curves(s), d = dig(), u = U_();
+  $('#legend').innerHTML = `<h3>${s.n} <span>${st.year}</span></h3><div class="sw">${allScen().map(x => { const c = curves(x); return `<span><i style="background:${x.c}"></i>${x.n}: ${fmt(conv(at(c.md, st.year)), d)} ${u}</span>`; }).join('')}</div><p>Median rise vs ${st.ref === 2020 ? '2020' : '1995–2014'} · regional factor ×${st.rf.toFixed(2)}</p>`;
+}
+/* ------------------------------------------------------------ tide gauges */
+const ERDDAP = 'https://uhslc.soest.hawaii.edu/erddap/tabledap/';
+$('#gLoad').addEventListener('click', async () => {
+  const b = $('#gLoad'); b.disabled = true; U.status('Loading Maldives tide gauges from UHSLC…', 'busy');
+  try {
+    const ds_ = $('#gDs').value;
+    const q = `${ERDDAP}${ds_}.json?station_name,time,sea_level&latitude%3E=-1.5&latitude%3C=8&longitude%3E=72&longitude%3C=74.5`;
+    const j = await U.getJSON(q, { timeout: 120000, retries: 1 });
+    const cols = j.table.columnNames, ri = k => cols.indexOf(k);
+    const by = {}; j.table.rows.forEach(r => { const n = r[ri('station_name')], t = r[ri('time')], v = r[ri('sea_level')]; if (v == null || v < -9000) return; (by[n] = by[n] || []).push([t, v]); });
+    st.gauges = by; const names = Object.keys(by);
+    if (!names.length) throw new Error('no Maldives stations returned');
+    $('#gSt').innerHTML = names.map(n => `<option>${U.esc(n)}</option>`).join('');
+    $('#gSt').value = names.find(n => /male/i.test(n)) || names[0];
+    drawGauge(); U.status(`Loaded ${names.length} tide gauges.`);
+  } catch (e) { U.status('Tide-gauge server not reachable (' + e.message + '). You can upload a CSV instead.', 'err'); }
+  finally { b.disabled = false; }
+});
+$('#gSt').addEventListener('change', drawGauge);
+$('#gFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; const txt = await f.text();
+  const rows = txt.split(/\r?\n/).map(l => l.split(/[,;\t]/)).filter(r => r.length >= 2 && !isNaN(parseFloat(r[1])) && /\d{4}/.test(r[0])).map(r => [r[0].trim(), parseFloat(r[1])]);
+  if (!rows.length) return U.toast('No rows with a date and a value were found', true);
+  st.gauges = Object.assign(st.gauges || {}, { [f.name]: rows });
+  $('#gSt').innerHTML = Object.keys(st.gauges).map(n => `<option>${U.esc(n)}</option>`).join(''); $('#gSt').value = f.name; drawGauge();
+});
+function drawGauge() {
+  const rows = (st.gauges || {})[$('#gSt').value]; if (!rows) return;
+  const acc = {}; rows.forEach(([t, v]) => { const y = +String(t).slice(0, 4); if (!y) return; (acc[y] = acc[y] || []).push(v); });
+  const ys = Object.keys(acc).map(Number).filter(y => acc[y].length >= 200 || rows.length < 400).sort((a, b) => a - b);
+  const am = ys.map(y => S.mean(acc[y]));
+  const lr = S.linreg(ys, am);
+  // reference: mean over 1995–2014 if present, else whole record mean
+  const refY = ys.filter(y => y >= 1995 && y <= 2014), ref = refY.length >= 10 ? S.mean(refY.map(y => am[ys.indexOf(y)])) : S.mean(am);
+  const obs = ys.map((y, i) => ({ x: y + .5, y: conv((am[i] - ref) / 1000) }));
+  const s = scen(), C = curves(s);
+  const sets = [ds('Annual mean (gauge)', obs, '#ffffff', { showLine: true, borderWidth: 1.4, pointRadius: 2.5 }), ds('Gauge trend', ys.map(y => ({ x: y, y: conv((lr.intercept + lr.slope * y - ref) / 1000) })), '#f2d675', { borderDash: [5, 3] }), ds(s.n + ' lo', xy(C.lo).filter(p => p.x <= 2100), 'transparent', { borderWidth: 0 }), ds(s.n + ' likely', xy(C.hi).filter(p => p.x <= 2100), 'transparent', { fill: '-1', backgroundColor: U.alpha(s.c === '#ffffff' ? '#dddddd' : s.c, .18), borderWidth: 0 }), ds(s.n, xy(C.md).filter(p => p.x <= 2100), s.c, { borderWidth: 2.6 })];
+  U.chart('cG', { type: 'line', data: { datasets: sets }, options: { plugins: { legend: { labels: { filter: i => !/ lo$/.test(i.text) } } }, scales: { x: U.axis('', { type: 'linear', min: Math.min(ys[0], 2005), max: 2100, ticks: { color: '#9cc2ca', callback: v => v } }), y: U.axis(`Sea level vs ${refY.length >= 10 ? '1995–2014' : 'record mean'} (${U_()})`) } } });
+  $('#gHero').hidden = false;
+  $('#gBig').innerHTML = `${sfmt(lr.slope, 1)}<small>mm/yr</small>`;
+  $('#gCap').textContent = `Linear trend ${ys[0]}–${ys[ys.length - 1]} at ${$('#gSt').value} (${ys.length} years with data, ± ${fmt(1.96 * lr.se, 1)} mm/yr at 95 %).`;
+  $('#gSide').innerHTML = `<b>3.7</b>mm/yr global mean<br>2006–2018 (AR6)`;
+}
+$('#dlCsv').addEventListener('click', () => { const L = allScen(); U.csv('moodhu_projections_m.csv', [['year', ...L.flatMap(x => [x.n + ' p17', x.n + ' p50', x.n + ' p83'])], ...YEARS.map((y, i) => [y, ...L.flatMap(x => { const c = curves(x); return [c.lo[i], c.md[i], c.hi[i]]; })])]); });
+drawAll();
+U.about($('#aboutBtn'), `<h2>moodhu. Sea-level rise scenarios for the atolls</h2>
+<p>moodhu ("sea" in Dhivehi) turns the IPCC Sixth Assessment Report's sea-level projections into numbers and pictures for Maldivian planning: when thresholds are crossed, how often today's extreme high water returns, when islands of a given height start to flood at spring tide, and what allowance to build into new infrastructure.</p>
+<h3>Data</h3><ul><li>Global-mean sea-level rise for SSP1-1.9 to SSP5-8.5 and the low-confidence high-end case: IPCC AR6 WG1 Chapter 9, Table 9.9 (median and 17–83 % "likely" range, relative to 1995–2014). Contributions: Table 9.8, rounded.</li>
+<li>A regional factor (default 1.05) and optional vertical land motion turn global into local relative sea level. Replace these, or paste your own numbers from the NASA/IPCC Sea Level Projection Tool (sealevel.nasa.gov) in Settings.</li>
+<li>Observed tide-gauge data: University of Hawaii Sea Level Center (UHSLC) ERDDAP.</li></ul>
+<h3>Methods</h3><ul><li>Smooth monotone (PCHIP) interpolation between AR6 anchor years.</li><li>Extreme-frequency amplification from a Gumbel tail: factor = exp(rise/σ).</li><li>Flooding years compare spring high tide (and swell) plus median or upper likely rise with a single land height. Real flooding depends on reef-flat wave set-up, groundwater and drainage.</li></ul>
+<div class="callout" style="padding:12px 14px;border-radius:12px;margin-top:14px">This is a screening tool. Projection values are transcribed from AR6 and scaled; they are not the official AR6 regional values for any Maldivian location. Check numbers against the NASA/IPCC tool before using them in a design or policy document.</div>`);
+</script>
+</body>
+</html>
